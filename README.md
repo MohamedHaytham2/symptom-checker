@@ -5,6 +5,8 @@ A desktop app (Arabic, RTL) that ranks likely conditions from the symptoms you s
 
 ![شاشة التطبيق](screenshots/app.png)
 
+[فيديو قصير للتطبيق شغال (١٧ ثانية)](demo.mp4)
+
 ---
 
 ## إيه ده بالظبط
@@ -107,6 +109,7 @@ evaluate.py            ٢٢ حالة تقييم + طباعة النتايج
 tests/test_engine.py   ٢٠ اختبار
 assets/                أيقونات الواجهة (SVG)
 screenshots/           صور من التطبيق شغال
+demo.mp4               فيديو قصير للتطبيق شغال
 ```
 
 ## البيانات والمصادر
