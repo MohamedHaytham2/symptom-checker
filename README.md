@@ -1,122 +1,127 @@
-# شخّص · Symptom Checker
+# Diagnose · Symptom Checker
 
-**تطبيق سطح مكتب بالعربي بياخد الأعراض اللي عندك ويرتّب لك الاحتمالات، بقاعدة تقييم مكتوبة تقدر تقراها بنفسك وتعدّلها.**
-A desktop app (Arabic, RTL) that ranks likely conditions from the symptoms you select, using a hand-written scoring rule you can read line by line. Educational only, not a diagnosis.
+**A desktop app that ranks likely conditions from the symptoms you pick, using a scoring rule you can read line by line.**
+PySide6 desktop app, English by default with an Arabic toggle (full RTL) inside the app. Educational only, not a diagnosis.
 
-![شاشة التطبيق](screenshots/app.png)
+![The app on screen](screenshots/app.png)
 
-[فيديو قصير للتطبيق شغال (١٧ ثانية)](demo.mp4)
+[A short video of the app running (18 seconds)](demo.mp4)
 
 ---
 
-## إيه ده بالظبط
+## What it actually does
 
-تختار الأعراض من قائمة منظمة حسب أجهزة الجسم، تدخل السن والجنس ومدة الشكوى، وتدوس «شخّص». البرنامج بيرتّب لك الحالات المحتملة بنسبة من ١٠٠، ويقول لك كل حالة اتوافقت مع أنهي أعراض، وأنهي عرض مميز ناقص، ولو في علامة خطر بيظهر تحذير أحمر فوق النتيجة.
+You pick symptoms from a list grouped by body system, enter age, sex and how long the complaint has lasted, and press **Diagnose**. The app ranks the likely conditions with a score out of 100, shows which symptoms matched each one, which distinctive symptom is missing, and puts a red banner above the results when a red-flag combination is present.
 
-مفيش موديل مدرَّب ولا API. كل الترجيح من جدول مكتوب بالإيد: ٤٩ عرض و٢٢ حالة و٦ علامات خطر.
+No trained model, no API. All the ranking comes from a hand-written table: 49 symptoms, 22 conditions, 6 red flags.
 
-## التشغيل
+## Languages
 
-محتاج Python 3.10 أو أحدث.
+English is the default. The **EN / العربية** switch in the header rebuilds the whole window in the other language and keeps everything you had selected, including the results. Arabic is a real translation of the same content, with the layout mirrored right-to-left, not a stub. The language layer lives in `tashkhees/i18n.py`; the clinical table stays in `tashkhees/data.py`.
 
-**ويندوز:** دبل كليك على `run_windows.bat` (بيعمل `pip install` مرة واحدة وبعدها بيفتح التطبيق).
+## Run it
 
-**ماك أو لينكس:**
+Python 3.10 or newer.
+
+**Windows:** double-click `run_windows.bat` (it runs `pip install` once, then opens the app).
+
+**macOS or Linux:**
 
 ```bash
 pip install -r requirements.txt
 python app.py
 ```
 
-أو بالتفصيل على ويندوز من الـ CMD:
+Or step by step on Windows from CMD:
 
 ```bat
 python -m pip install -r requirements.txt
 python app.py
 ```
 
-في التطبيق: زرار «حالة تجريبية» بيملّي حالة جاهزة لو عايز تشوف النتيجة على طول.
+In the app, **Sample case** fills a ready case if you just want to see a result.
 
-## إزاي المحرك بيحسب
+## How the ranking works
 
-لكل حالة جدول أوزان: كل عرض ليه وزن من ١ (عرض ممكن) لـ ٥ (عرض مميز جدًا). الحساب أربع خطوات، وكلها في `tashkhees/engine.py`:
+Each condition has weights: every symptom counts from 1 (possible) to 5 (very distinctive). The score is four steps, all in `tashkhees/engine.py`:
 
-1. **المتوافق:** مجموع أوزان الأعراض اللي المستخدم مختارها وفعلاً في الحالة.
-2. **العقوبة:** ناقص ٠٫٤٥ × أوزان الأعراض المميزة اللي مش موجودة. يعني الحالة اللي بتفسّر نص الأعراض بتتقارن بإنصاف.
-3. **الملاءمة:** الناتج بيتضرب في شيوع الحالة (`prior`)، وفي معامل للسن لو السن برّه المدى المعتاد، وفي معامل للجنس (مثال: التهاب المسالك أعلى عند الستات، والحصوة أعلى عند الرجالة)، وفي معامل لمدة الشكوى (حادة / تحت الحادة / مزمنة).
-4. **النسبة:** أعلى حالة بتتسجّل ١٠٠٪، والباقي نسبة ليها. الرقم للمقارنة بين الاحتمالات، مش احتمال طبي.
+1. **Matched:** the sum of the weights of the selected symptoms that the condition contains.
+2. **Penalty:** minus 0.45 × the weights of the distinctive symptoms that are missing, so a condition that explains half your symptoms is compared fairly.
+3. **Fit:** the result is multiplied by how common the condition is (`prior`), by an age factor when the age is outside the usual range, by a sex factor (urinary infection is higher in women, kidney stones in men), and by a duration factor (acute / subacute / chronic).
+4. **Share:** the top condition becomes 100%, the rest are relative to it. The number is for comparing possibilities, not a medical probability.
 
-الحالات الخطيرة (أزمة قلبية، التهاب سحايا) ليها معامل رفع ثابت ×٢ فوق شيوعها الحقيقي، عشان ما تختفيش تحت حالة شائعة harmless. الزيادة دي مكتوبة في الكود كرقم صريح (`URGENT_BOOST`)، ومش مضبوطة على بيانات.
+Serious conditions (heart attack, meningitis) get a fixed ×2 boost above their real prevalence so they do not disappear under a common harmless condition. The boost is a literal in the code (`URGENT_BOOST`) and is not fitted to any data.
 
-علامات الخطر في `RED_FLAGS` شغالة لوحدها: مش شرط الحالة تكون الأولى عشان التحذير يظهر.
+Red flags in `RED_FLAGS` work on their own: the condition does not have to rank first for the warning to appear.
 
-## النتيجة المقاسة
+## The measured result
 
-المحرك اتقيّم على **٢٢ حالة سريرية مكتوبة بالإيد** في `evaluate.py` (أعراض + سن + جنس + مدة، والحالة المتوقعة). الأرقام دي من تشغيل حقيقي على الكود اللي في الريبو، مش تقديرات:
+The engine was evaluated on **22 hand-written clinical vignettes** in `evaluate.py` (symptoms + age + sex + duration, and the expected condition). These numbers come from a real run on the code in this repo, not estimates:
 
 ```
-طلع الأول:     20/22 = 90.9%
-طلع في أول 3:  22/22 = 100%
+top-1:        20/22 = 90.9%
+top-3:        22/22 = 100%
 ```
 
-الاختبارات: `python -m unittest discover -s tests` → **٢٠ اختبار كلهم ناجحين**، بيغطوا الترتيب، تأثير السن والجنس والمدة، علامات الخطر، وسلامة الجدول نفسه.
+Tests: `python -m unittest discover -s tests` → **25 tests passing**, covering the ranking, the effect of age, sex and duration, the red flags, the language layer, and the integrity of the table itself.
 
-الحالتين اللي ما طلعوش الأول:
+The two that did not come first:
 
-| الحالة | طلعت رقم | اللي طلع الأول |
+| Vignette | Ranked | What came first |
 |---|---|---|
-| تسمم غذائي | ٢ | نزلة معوية |
-| التهاب كبدي أ | ٢ | نزلة معوية |
+| Food poisoning | 2 | Viral gastroenteritis |
+| Hepatitis A | 2 | Viral gastroenteritis |
 
-السبب حقيقي ومنطقي: الأعراض (قيء، إسهال، ألم بطن، غثيان) هي نفسها تقريبًا في التلاتة، والفرق بيجي من التاريخ المرضي والأكل المشترك، وده مش موجود في الجدول. سبتها كده بدل ما أزوّد أوزان على مزاجي لحد ما تعدّي.
+The reason is real and expected: the symptoms (vomiting, diarrhea, abdominal pain, nausea) are nearly identical across all three, and the difference comes from history and shared food, which the table does not have. I left it that way instead of tuning weights until it passed.
 
-تشغيل التقييم عندك:
+Run the evaluation yourself:
 
 ```bash
 python evaluate.py
 ```
 
-## اللي مش بيعمله (مهم)
+## What it does not do (important)
 
-- **مش تشخيص.** ده ترتيب احتمالات تعليمي. التشخيص الحقيقي محتاج فحص وفحوصات وتاريخ مرضي.
-- **مفيش احتمالات حقيقية.** النسب نسبية لأعلى حالة، مش احتمال إحصائي.
-- **الجدول صغير ومكتوب بالإيد.** ٢٢ حالة بس، ومفيش أمراض نادرة، ومفيش حالات أطفال متخصصة.
-- **مفيش إدخال حر.** لازم تختار من القائمة، فمش هيفهم وصف زي «حاسس بضيق في نص صدري».
-- **مفيش صور أو تحاليل.** مش بيقرا أشعة ولا نتائج معمل.
-- **مش متحقق منه طبيًا.** محدش من دكاترة راجعه، والأوزان تقديرات من صفحات أعراض عامة.
-- **مش بيحفظ بيانات.** مفيش ملف ولا قاعدة بيانات، كل حاجة في الذاكرة وبتقفل مع البرنامج.
+- **It is not a diagnosis.** It ranks possibilities for teaching. A real diagnosis needs an examination, tests and history.
+- **The numbers are not probabilities.** They are relative to the top condition, not a statistical probability.
+- **The table is small and hand-written.** 22 conditions, no rare diseases, no specialist pediatric cases.
+- **No free text.** You pick from the list, so it will not understand "I feel a tightness in the middle of my chest".
+- **No images or lab results.** It does not read scans or reports.
+- **Not medically reviewed.** No clinician reviewed it; the weights are estimates from public symptom pages.
+- **It stores nothing.** No file, no database; everything is in memory and goes when the app closes.
 
-## إزاي تشرحه في مقابلة
+## How to explain it in an interview
 
-- **المشكلة:** أعراض كتير بتشترك في أمراض كتير، فمحتاج طريقة ترتّب بيها الاحتمالات بدل ما تجمع كل حاجة.
-- **الحل:** **rule-based scoring** على جدول أوزان مكتوب بالإيد، بدل **machine learning**، لأن مفيش بيانات سريرية ومحدش يقدر يتحقق من موديل مدرَّب على ٢٢ حالة.
-- **القرار المهم:** عقوبة الأعراض الغايبة. من غيرها، أي حالة فيها أعراض كتير بتبقى دايمًا الأول. معاها، الحالة لازم تفسّر الأعراض كلها.
-- **الثقة:** النسبة بتتحسب لأعلى حالة، وثاني أعلى حالة بتفرق: لو الفرق كبير يبقى التطابق قوي، لو قريب يبقى في احتمالات تانية.
-- **الجودة:** ٢٠ unit test + ٢٢ حالة تقييم، والأرقام مكتوبة في الريبو وتقدر تعيدها بأمر واحد.
-- **الواجهة:** PySide6، **RTL layout** كامل، ثيم نيلي (indigo) وأبيض دافي، وخط **Cairo** مدمج في المشروع (مش معتمد على خطوط الجهاز)، وحركة على أشرطة النتيجة.
+- **The problem:** many symptoms are shared by many conditions, so you need a way to rank possibilities instead of collecting them.
+- **The solution:** **rule-based scoring** over a hand-written weight table instead of **machine learning**, because there is no clinical data and nobody could validate a model trained on 22 cases.
+- **The key decision:** the missing-symptom penalty. Without it, any condition with many symptoms always wins. With it, a condition has to explain all of them.
+- **Confidence:** the score is relative to the top condition, and the gap to the second one decides the confidence label: a large gap means a strong match, a small one means other possibilities are close.
+- **Quality:** 25 unit tests plus a 22-case evaluation, with the numbers committed in the repo and reproducible with one command.
+- **The interface:** PySide6, an EN/AR switch with full RTL mirroring when Arabic is on, an indigo and warm-white theme, the **Cairo** family embedded in the project (no reliance on system fonts), and animation on the result bars.
 
-English one-liner: *A rule-based symptom ranking desktop app in PySide6 with a fully transparent scoring layer, 20 unit tests and a 22-case evaluation set — 90.9% top-1, 100% top-3.*
+English one-liner: *A rule-based symptom ranking desktop app in PySide6 with a fully transparent scoring layer, an English-first UI with an Arabic RTL toggle, 25 unit tests and a 22-case evaluation set — 90.9% top-1, 100% top-3.*
 
-## هيكل المشروع
+## Project layout
 
 ```
-app.py                 نقطة التشغيل
-tashkhees/data.py      جدول الأعراض والحالات وعلامات الخطر
-tashkhees/engine.py    الترجيح والتصفية وعلامات الخطر
-tashkhees/ui.py        واجهة PySide6 (RTL)
-tashkhees/demo.py      الحالة التجريبية
-evaluate.py            ٢٢ حالة تقييم + طباعة النتايج
-tests/test_engine.py   ٢٠ اختبار
-assets/                أيقونات الواجهة (SVG) وخط Cairo مع رخصته
-screenshots/           صور من التطبيق شغال
-demo.mp4               فيديو قصير للتطبيق شغال
+app.py                 entry point
+tashkhees/data.py      the symptom, condition and red-flag table
+tashkhees/engine.py    ranking, filtering and red flags
+tashkhees/i18n.py      the English/Arabic language layer
+tashkhees/ui.py        the PySide6 window
+tashkhees/demo.py      the sample case
+evaluate.py            22 evaluation vignettes + printed results
+tests/test_engine.py   25 tests
+assets/                UI icons (SVG) and the Cairo font with its licence
+screenshots/           screenshots of the running app
+demo.mp4               short video of the running app
 ```
 
-## البيانات والمصادر
+## Data and sources
 
-مفيش dataset خارجي ومفيش كود منقول من أي مشروع تاني.
+No external dataset and no code taken from another project.
 
-خط الواجهة **Cairo** من Google Fonts، برخصة SIL Open Font License 1.1، ونسخته الثابتة (Regular و Bold) موجودة في `assets/fonts` مع ملف الرخصة. جدول الأعراض والأوزان مكتوب هنا من الصفر، ومراجَع على صفحات أعراض عامة متاحة للعامة (WHO و NHS) لوصف الأعراض الشائعة لكل حالة. مفيش أي بيانات مرضى.
+The interface font is **Cairo** from Google Fonts, under the SIL Open Font License 1.1, with the static Regular and Bold files in `assets/fonts` together with the licence. The symptom table and weights are written here from scratch and checked against public symptom pages (WHO and NHS) for the usual symptoms of each condition. No patient data anywhere.
 
 ---
 

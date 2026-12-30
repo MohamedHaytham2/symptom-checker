@@ -1,7 +1,7 @@
-"""نقطة تشغيل شخّص.
+"""Diagnose entry point. English is the default language; the Arabic toggle is in the app.
 
-    python app.py              يشغّل التطبيق
-    python app.py --demo       يفتح بحالة تجريبية معمولة
+    python app.py              runs the app
+    python app.py --demo       opens with the built-in sample case
 """
 
 import sys
@@ -14,8 +14,8 @@ from tashkhees.ui import MainWindow
 
 def main():
     app = QApplication(sys.argv)
-    app.setApplicationName("شخّص")
-    app.setLayoutDirection(Qt.RightToLeft)
+    app.setApplicationName("Diagnose")
+    app.setLayoutDirection(Qt.LeftToRight)
 
     window = MainWindow()
     args = sys.argv[1:]
